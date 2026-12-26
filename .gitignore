@@ -3,3 +3,6 @@ dist
 .dyad/
 </invoke>shorts/frames/
 shorts/work/*.wav
+shorts/work/part*.mp4
+shorts/work/silent.mp4
+shorts/work/c_*.png
