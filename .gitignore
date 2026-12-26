@@ -1,4 +1,5 @@
 node_modules
 dist
 .dyad/
-</invoke>
+</invoke>shorts/frames/
+shorts/work/*.wav
