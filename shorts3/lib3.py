@@ -145,6 +145,45 @@ class Char2(bt.Char):
             box((0, 0.04, -0.58), (1.0, 0.08, 1.2), M(cape, rough=0.6), self.cape, bevel=0.02)
             box((0, -0.0, 0.0), (1.08, 0.12, 0.1), M((0.95, 0.8, 0.2), rough=0.4, metal=0.5), self.cape)
         self.parts = [self.root, self.legL, self.legR, self.armL, self.armR, self.head, self.torso] + ([self.cape] if cape else [])
+        self._bake()
+
+
+    # ---- merge each rigid part's boxes into ONE mesh (huge render speedup)
+    def _bake(self):
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        parts = [self.legL, self.legR, self.armL, self.armR, self.head, self.torso] + ([self.cape] if hasattr(self, 'cape') else [])
+        for part in parts:
+            srcs = []
+            def walk(o):
+                for c in o.children:
+                    if c.type == 'MESH' and c is not self.face: srcs.append(c)
+                    if c is not self.face and c.type == 'MESH': walk(c)
+                    elif c.type == 'EMPTY': pass
+            walk(part)
+            if part.type == 'MESH': srcs.insert(0, part)
+            if not srcs: continue
+            inv = part.matrix_world.inverted(); V, F, SM, MI, mats = [], [], [], [], []
+            for o in srcs:
+                oe = o.evaluated_get(dg); me = bpy.data.meshes.new_from_object(oe, depsgraph=dg); mw = inv @ o.matrix_world
+                off = len(V); V += [tuple(mw @ v.co) for v in me.vertices]
+                mat = me.materials[0] if len(me.materials) else None
+                if mat not in mats: mats.append(mat)
+                mi = mats.index(mat)
+                for p in me.polygons: F.append([off + i for i in p.vertices]); SM.append(p.use_smooth); MI.append(mi)
+                bpy.data.meshes.remove(me)
+            nm = bpy.data.meshes.new('merged'); nm.from_pydata(V, [], F)
+            for m_ in mats: nm.materials.append(m_)
+            for i, p in enumerate(nm.polygons): p.use_smooth = SM[i]; p.material_index = MI[i]
+            nm.update()
+            for o in srcs:
+                if o is part: continue
+            keep = part if part.type == 'MESH' else None
+            for o in reversed(srcs):
+                if o is not part: bpy.data.objects.remove(o)
+            if part.type == 'MESH':
+                part.modifiers.clear(); part.data = nm
+            else:
+                mo = bpy.data.objects.new('mergedpart', nm); mo.parent = part; link(mo)
 
     # ---- face plane with alpha
     def _face_plane(self, loc, size):
