@@ -4,3 +4,6 @@
 - Keep videos fast-paced (voice is sped up ~1.1x).
 
 - NEW videos: build avatars with shorts3/lib3.py (Roblox-style Char2: rounded heads, hoodies, jeans, sneakers, blush faces). Do NOT re-render or edit finished videos unless asked.
+
+- EVERY time a video is delivered, ALSO give the YouTube post copy in the same reply: title, description, tags, hashtags, thumbnail text, pinned comment, audience setting.
+- New videos render at true 60 fps (every frame rendered, animation sampled at half-frames) and use the avatars from shorts3/lib3.py.
